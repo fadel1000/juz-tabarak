@@ -1012,6 +1012,11 @@
       71: { n: 71, name: 'نوح', sections: NUH_SECTIONS, text: NUH_TEXT, times: NUH_TIMES, reflect: NUH_REFLECT, dir: 'audio/nuh/', key: 'surah_nuh_journey_progress_v1', ico: 'ark', theme: 'sea', tag: 'قصة نبيّ الله نوح' },
       73: { n: 73, name: 'المزّمّل', sections: MUZ_SECTIONS, text: MUZ_TEXT, times: MUZ_TIMES, reflect: MUZ_REFLECT, dir: 'audio/muz/', key: 'surah_muzzammil_journey_progress_v1', ico: 'cloak', theme: 'sky', tag: 'قيام الليل وترتيل القرآن' }
     };
+    // نسخة «ملف لكل سورة» (build-single): فيها سورة واحدة فقط، والباقي يظهر مقفلاً
+    if (window.ONLY_SURAH && SURAHS[window.ONLY_SURAH]) {
+      for (const k of Object.keys(SURAHS)) if (+k !== window.ONLY_SURAH) delete SURAHS[k];
+      JUZ.forEach(x => { x.ready = x.n === window.ONLY_SURAH; });
+    }
     // السورة المفتوحة الآن (تتغيّر بـ selectSurah)
     let CUR, SECTIONS, QURAN_TEXT, WORD_TIMES, REFLECT, AUDIO_DIR, STORAGE_KEY;
 
@@ -1400,7 +1405,7 @@
 
     function savedSurah() {
       try { const n = +localStorage.getItem('juz_current_surah'); if (SURAHS[n]) return n; } catch (e) {}
-      return 67;
+      return SURAHS[67] ? 67 : +Object.keys(SURAHS)[0];
     }
 
     // تبديل السورة: بياناتها وصوتها وتقدّمها المحفوظ
