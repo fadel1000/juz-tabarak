@@ -3557,13 +3557,13 @@
         </button>`;
 
       const T = juzTotals(), st = streakDays(), L = levelOf(T.stars);
-      const td = loadActivity()[dayKey()] || { ayahs: 0 };
+      const td = loadActivity()[dayKey()] || {};
       document.getElementById('juzDash').innerHTML = `
         <button onclick="showDashboard()" class="w-full flex items-center gap-3 p-3.5 rounded-3xl bg-white border-2 border-amber-200 shadow-sm text-right active:scale-[.98] transition">
           <span class="shrink-0 w-12 h-12 p-1.5 rounded-2xl bg-amber-100">${ICONS[L.ico]}</span>
           <span class="flex-1 min-w-0">
             <span class="block text-base font-black text-slate-800">إنجازاتي: ${L.name}</span>
-            <span class="block text-xs font-extrabold text-slate-500">⭐ ${T.stars} • 🔥 ${st} ${st === 1 ? 'يوم' : 'أيام'} • 🎯 اليوم ${Math.min(td.ayahs, DAILY_GOAL)}/${DAILY_GOAL}</span>
+            <span class="block text-xs font-extrabold text-slate-500">⭐ ${T.stars} • 🔥 ${st} ${st === 1 ? 'يوم' : 'أيام'} • 🎯 موضوع اليوم ${td.topics ? '✓' : '0/1'}</span>
           </span>
           <span class="text-amber-500 text-2xl font-black">‹</span>
         </button>`;
@@ -4763,7 +4763,7 @@ function heartsHTML(n) {
     // =========================================================================
     // 13a. لوحة إنجازاتي: نقاط الجزء كله، الأيام المتتالية، الهدف اليومي، الأوسمة
     // =========================================================================
-    const DAILY_GOAL = 3; // آيات في اليوم
+    const DAILY_GOAL = 1; // مواضيع (محطات) في اليوم
     const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 
     function loadActivity() {
@@ -4774,9 +4774,9 @@ function heartsHTML(n) {
     function logActivity(kind, n) {
       const a = loadActivity(), k = dayKey();
       a[k] = a[k] || { ayahs: 0, stars: 0 };
-      a[k][kind] += n;
+      a[k][kind] = (a[k][kind] || 0) + n;
       try { localStorage.setItem('juz_activity_v1', JSON.stringify(a)); } catch (e) {}
-      if (kind === 'ayahs' && a[k].ayahs === DAILY_GOAL) setTimeout(() => toast('🎯 حقّقت هدف اليوم!'), 900);
+      if (kind === 'topics' && a[k].topics === DAILY_GOAL) setTimeout(() => toast('🎯 حقّقت هدف اليوم!'), 900);
     }
 
     function toast(msg) {
@@ -4832,12 +4832,12 @@ function heartsHTML(n) {
     function badgesOf(T, streak) {
       return [
         { ico: 'check', name: 'أول آية', ok: T.ayahs >= 1 },
-        { ico: 'road', name: 'أول محطة', ok: T.stations >= 1 },
+        { ico: 'road', name: 'أول موضوع', ok: T.stations >= 1 },
         { ico: 'crown', name: 'أول سورة', ok: T.surahsDone >= 1 },
         { ico: 'question', name: 'فهمت سورة', ok: T.finals >= 1 },
         { ico: 'clock', name: '3 أيام متتالية', ok: streak >= 3 },
         { ico: 'sunmoon', name: 'أسبوع كامل', ok: streak >= 7 },
-        { ico: 'book', name: '100 آية', ok: T.ayahs >= 100 },
+        { ico: 'book', name: '10 مواضيع', ok: T.stations >= 10 },
         { ico: 'stages', name: 'نصف الجزء', ok: T.ayahs >= Math.ceil(T.total / 2) },
         { ico: 'globe', name: '5 سور', ok: T.surahsDone >= 5 },
         { ico: 'crown', name: 'الجزء كاملاً', ok: T.surahsDone >= T.list.length }
@@ -4856,17 +4856,18 @@ function heartsHTML(n) {
 
     function renderDashboard() {
       const a = loadActivity(), T = juzTotals(), streak = streakDays(a), L = levelOf(T.stars);
-      const today = (a[dayKey()] || { ayahs: 0, stars: 0 });
-      const goalPct = Math.min(100, (today.ayahs / DAILY_GOAL) * 100);
+      const today = a[dayKey()] || {};
+      const tt = today.topics || 0;
+      const goalPct = Math.min(100, (tt / DAILY_GOAL) * 100);
       const lvlPct = L.to ? ((T.stars - L.from) / (L.to - L.from)) * 100 : 100;
       const B = badgesOf(T, streak);
       // آخر 7 أيام
       const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - (6 - i)); return { d, v: a[dayKey(d)] }; });
       const dn = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
-      const maxA = Math.max(DAILY_GOAL, ...days.map(x => x.v ? x.v.ayahs : 0));
-      const cheer = today.ayahs >= DAILY_GOAL ? 'ما شاء الله! حقّقت هدف اليوم 🎉'
-        : today.ayahs ? `باقي ${DAILY_GOAL - today.ayahs} ${DAILY_GOAL - today.ayahs === 1 ? 'آية' : 'آيات'} وتحقّق هدف اليوم!`
-        : streak ? `لا تكسر سلسلتك! احفظ آية اليوم 🔥` : 'ابدأ اليوم بآية واحدة 🌱';
+      const maxA = Math.max(2, ...days.map(x => x.v ? (x.v.topics || 0) : 0));
+      const cheer = tt >= DAILY_GOAL ? (tt > 1 ? `ما شاء الله! حفظت ${tt} مواضيع اليوم 🎉` : 'ما شاء الله! حفظت موضوع اليوم 🎉')
+        : (today.ayahs || 0) ? `حفظت ${today.ayahs} ${today.ayahs === 1 ? 'آية' : 'آيات'}، كمّل الموضوع وتحقّق هدف اليوم!`
+        : streak ? 'لا تكسر سلسلتك! احفظ موضوعاً اليوم 🔥' : 'ابدأ اليوم بموضوع واحد 🌱';
       const card = 'bg-white rounded-3xl p-4 sm:p-5 shadow-md border-2';
 
       document.getElementById('dashBody').innerHTML = `
@@ -4885,22 +4886,22 @@ function heartsHTML(n) {
         <div class="grid grid-cols-3 gap-2.5">
           <div class="${card} border-amber-200 text-center"><p class="text-3xl font-black text-amber-500">${T.stars}</p><p class="text-xs font-black text-slate-500">⭐ نجمة</p></div>
           <div class="${card} border-orange-200 text-center"><p class="text-3xl font-black text-orange-500">${streak}</p><p class="text-xs font-black text-slate-500">🔥 ${streak === 1 ? 'يوم' : 'أيام'} متتالية</p></div>
-          <div class="${card} border-emerald-200 text-center"><p class="text-3xl font-black text-emerald-600">${T.ayahs}</p><p class="text-xs font-black text-slate-500">📖 آية محفوظة</p></div>
+          <div class="${card} border-emerald-200 text-center"><p class="text-3xl font-black text-emerald-600">${T.stations}</p><p class="text-xs font-black text-slate-500">📖 موضوع محفوظ</p><p class="text-[10px] font-bold text-slate-400">${T.ayahs} آية</p></div>
         </div>
 
         <div class="${card} border-sky-200 space-y-3">
           <div class="flex items-center justify-between">
             <h3 class="text-lg font-black text-sky-900">🎯 هدف اليوم</h3>
-            <span class="text-sm font-black text-sky-700">${Math.min(today.ayahs, DAILY_GOAL)} / ${DAILY_GOAL} آيات</span>
+            <span class="text-sm font-black text-sky-700">${tt ? '✓' : '0 / 1'} موضوع</span>
           </div>
           <div class="h-4 rounded-full bg-sky-100 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-l from-sky-400 to-emerald-400 transition-all" style="width:${goalPct}%"></div></div>
           <p class="text-base font-black text-slate-700">${cheer}</p>
           <div class="grid grid-cols-7 gap-1.5 items-end pt-2">
             ${days.map(({ d, v }, i) => {
-              const n = v ? v.ayahs : 0, h = n ? Math.max(14, (n / maxA) * 64) : 6;
+              const n = v ? (v.topics || 0) : 0, h = n ? Math.max(18, (n / maxA) * 64) : v && v.ayahs ? 10 : 6;
               return `<div class="flex flex-col items-center gap-1">
                 <span class="text-[10px] font-black text-slate-400">${n || ''}</span>
-                <div class="w-full rounded-lg ${n >= DAILY_GOAL ? 'bg-emerald-400' : n ? 'bg-sky-300' : v ? 'bg-amber-200' : 'bg-slate-100'}" style="height:${h}px"></div>
+                <div class="w-full rounded-lg ${n >= DAILY_GOAL ? 'bg-emerald-400' : v ? 'bg-amber-200' : 'bg-slate-100'}" style="height:${h}px"></div>
                 <span class="text-[10px] font-black ${i === 6 ? 'text-sky-700' : 'text-slate-400'}">${i === 6 ? 'اليوم' : dn[d.getDay()]}</span>
               </div>`;
             }).join('')}
@@ -5328,6 +5329,7 @@ function heartsHTML(n) {
       if (!state.completedSections.includes(idx)) {
         state.completedSections.push(idx);
         saveProgress();
+        logActivity('topics', 1);
       }
       award(`s-${SECTIONS[idx].id}`, 5);
       renderHeaderStats();
