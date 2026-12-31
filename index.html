@@ -313,7 +313,7 @@
               <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option>
             </select></label>
           <div id="regKids" class="space-y-2"></div>
-          <label class="flex items-start gap-2 text-xs font-bold text-slate-600 leading-relaxed"><input id="regAgree" type="checkbox" class="mt-0.5 w-5 h-5 shrink-0 accent-emerald-600"> أوافق على حفظ هذه البيانات لنتواصل معكم عبر واتساب بخصوص رحلة الحفظ، ولا نشاركها مع أحد.</label>
+          <label class="flex items-start gap-2 text-xs font-bold text-slate-600 leading-relaxed"><input id="regAgree" type="checkbox" class="mt-0.5 w-5 h-5 shrink-0 accent-emerald-600"> أوافق على حفظ هذه البيانات، ولا نشاركها مع أحد.</label>
           <p id="regErr" class="hidden text-sm font-black text-rose-600"></p>
           <button onclick="submitRegister()" class="w-full min-h-[52px] rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-lg font-black shadow">ابدأ الرحلة</button>
         </div>
@@ -3227,7 +3227,7 @@
       try { localStorage.setItem(FAMILY_KEY, JSON.stringify(FAMILY)); } catch (e) {}
       if (REGISTER_URL) fetch(REGISTER_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(FAMILY) }).catch(() => {});
       document.getElementById('regScreen').classList.add('hidden');
-      showKidPicker();
+      pickKid(kids.find(k => k.on).id);
     }
 
     function showKidPicker() {
